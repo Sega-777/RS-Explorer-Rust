@@ -19,9 +19,15 @@ jobs:
           mkdir -p stage4
           unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
           cd stage4/RS_Explorer_Rust
-          echo "=== Browser rendering and navigation ==="
-          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n '295,470p'
-          echo "=== Navigation functions ==="
-          grep -nE 'currentUri|navigationStack|openEntry|navigate|goBack|onBackPressed|setOnClickListener.*directory|isDirectory' app/src/main/java/ru/rsexplorer/MainActivity.kt
-          echo "=== Manifest ==="
+          echo "=== COMPLETE MAIN ACTIVITY ==="
+          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt
+          echo "=== APP RESOURCE FILES ==="
+          find app/src/main/res -type f | sort
+          echo "=== ORIGINAL RESOURCE INDEX SAMPLE ==="
+          if [ -f reference/resource-index.csv ]; then head -n 180 reference/resource-index.csv; fi
+          echo "=== STYLE RESOURCES ==="
+          for f in app/src/main/res/values/*.xml; do echo "--- $f"; cat "$f"; done
+          echo "=== MANIFEST ==="
           cat app/src/main/AndroidManifest.xml
+          echo "=== SOURCE TREE ==="
+          find app/src/main/java -type f | sort
