@@ -36,8 +36,8 @@ jobs:
           import re
           p = Path("stage4/RS_Explorer_Rust/rust-core/src/lib.rs")
           src = p.read_text()
-          pattern = r'(return_string\\(&mut env,\\s*result_json\\(result\\)\\));'
-          fixed, count = re.subn(pattern, r'\\1', src)
+          pattern = r'(return_string\(&mut env,\s*result_json\(result\)\));'
+          fixed, count = re.subn(pattern, r'\1', src)
           print(f"JNI tail expressions fixed: {count}")
           if count < 13:
               raise SystemExit(f"Expected at least 13 JNI fixes, found {count}")
