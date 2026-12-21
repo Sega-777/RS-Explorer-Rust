@@ -29,21 +29,23 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("app/src/main/java/ru/rsexplorer/MainActivity.kt")
           s = p.read_text()
-          s = s.replace("Intent(DocumentsContract.ACTION_OPEN_DOCUMENT_TREE).apply {\\n                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)\\n            }",
-                        "Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).also { intent ->\\n                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)\\n            }")
+          s = s.replace("DocumentsContract.ACTION_OPEN_DOCUMENT_TREE", '"android.intent.action.OPEN_DOCUMENT_TREE"')
           p.write_text(s)
+
           p = Path("app/src/main/java/ru/rsexplorer/network/RemoteBrowserActivity.kt")
           s = p.read_text().replace("singleLine = true", "setSingleLine(true)")
           p.write_text(s)
+
           p = Path("app/src/main/java/ru/rsexplorer/network/RemoteClients.kt")
-          s = p.read_text()
-          if "import java.net.URI" not in s:
-              s = s.replace("package ru.rsexplorer.network\\n", "package ru.rsexplorer.network\\n\\nimport java.net.URI\\n", 1)
-          p.write_text(s)
+          lines = p.read_text().splitlines()
+          if not any(line.strip() == "import java.net.URI" for line in lines):
+              lines.insert(2, "import java.net.URI")
+          p.write_text("\n".join(lines) + "\n")
           PY
-          grep -n "ACTION_OPEN_DOCUMENT_TREE\|setSingleLine\|import java.net.URI" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/java/ru/rsexplorer/network/RemoteBrowserActivity.kt app/src/main/java/ru/rsexplorer/network/RemoteClients.kt
+          grep -n "OPEN_DOCUMENT_TREE\|setSingleLine\|import java.net.URI" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/java/ru/rsexplorer/network/RemoteBrowserActivity.kt app/src/main/java/ru/rsexplorer/network/RemoteClients.kt
 
       - name: Configure Java
         uses: actions/setup-java@v4
