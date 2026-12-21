@@ -2,6 +2,10 @@ name: Deep validate Stage 4
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/validate-stage4.yml"
+      - "RS_Explorer_Rust_Stage4.zip"
 
 permissions:
   contents: read
