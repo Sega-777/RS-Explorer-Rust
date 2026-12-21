@@ -1,0 +1,59 @@
+name: Inspect Stage 4 archive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "RS_Explorer_Rust_Stage4.zip"
+      - ".github/workflows/inspect-stage4.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify archive
+        run: |
+          test -f RS_Explorer_Rust_Stage4.zip
+          unzip -t RS_Explorer_Rust_Stage4.zip
+
+      - name: Extract and inspect project
+        run: |
+          mkdir -p stage4
+          unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
+          echo "Archive size:"
+          du -h RS_Explorer_Rust_Stage4.zip
+          echo "File count:"
+          find stage4 -type f | wc -l
+          echo "Project manifests:"
+          find stage4 -type f \( -name Cargo.toml -o -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts -o -name gradlew -o -name AndroidManifest.xml \) -print | sort
+          echo "Top-level entries:"
+          find stage4 -mindepth 1 -maxdepth 2 -print | sort | head -300
+          {
+            echo "# Stage 4 archive inspection"
+            echo
+            echo "- Archive: RS_Explorer_Rust_Stage4.zip"
+            echo "- Size: $(du -h RS_Explorer_Rust_Stage4.zip | cut -f1)"
+            echo "- Files: $(find stage4 -type f | wc -l)"
+            echo
+            echo "## Manifests"
+            find stage4 -type f \( -name Cargo.toml -o -name settings.gradle -o -name settings.gradle.kts -o -name build.gradle -o -name build.gradle.kts -o -name gradlew -o -name AndroidManifest.xml \) -print | sort
+            echo
+            echo "## Top-level entries"
+            find stage4 -mindepth 1 -maxdepth 2 -print | sort | head -300
+          } > STAGE4_INSPECTION.md
+
+      - name: Upload inspection report and source
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage4-inspection
+          path: |
+            STAGE4_INSPECTION.md
+            stage4/
+          if-no-files-found: error
+          retention-days: 7
