@@ -1,0 +1,125 @@
+name: Build FR Manager UI
+"on":
+  push:
+    paths:
+      - ".github/workflows/fr-manager-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Stage4
+        run: |
+          mkdir -p stage4
+          unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
+          test -d stage4/RS_Explorer_Rust/app
+      - name: Apply FR Manager navigation and branding
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/ru/rsexplorer/MainActivity.kt")
+          s = p.read_text()
+          s = s.replace('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))',
+                        'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(48)))')
+          s = s.replace('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))',
+                        'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))\n        page.addView(buildTopTabs("Память"), LinearLayout.LayoutParams(-1, dp(48)))')
+          s = s.replace('text("RS Проводник", 20f, white)', 'text("FR Manager", 20f, white)')
+          s = s.replace('"RS Explorer Rust — файловый менеджер для Android без Root"', '"FR Manager — файловый менеджер для Android без Root"')
+          marker = '    private fun buildStorageCards(): View {'
+          method = '''
+          /**
+           * Main horizontal section navigation, matching the original RS Explorer
+           * top-level category strip while keeping the SAF-backed browser intact.
+           */
+          private fun buildTopTabs(active: String): View {
+              val strip = android.widget.HorizontalScrollView(this).apply {
+                  isHorizontalScrollBarEnabled = false
+                  setBackgroundColor(toolbarSurface)
+                  clipToPadding = false
+              }
+              val tabs = LinearLayout(this).apply {
+                  orientation = LinearLayout.HORIZONTAL
+                  gravity = Gravity.CENTER_VERTICAL
+                  setPadding(dp(10), dp(4), dp(10), dp(4))
+              }
+              val definitions = listOf(
+                  "Главная", "Память", "Изображения", "Видео", "Аудио", "Документы", "Архивы"
+              )
+              definitions.forEach { label ->
+                  val selected = label == active
+                  val item = TextView(this).apply {
+                      text = label
+                      textSize = 13f
+                      typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                      gravity = Gravity.CENTER
+                      setTextColor(if (selected) Color.WHITE else muted)
+                      setPadding(dp(15), dp(8), dp(15), dp(8))
+                      background = rounded(if (selected) blue else Color.TRANSPARENT, 22)
+                      isClickable = true
+                      isFocusable = true
+                      setOnClickListener {
+                          when (label) {
+                              "Главная" -> showHome()
+                              "Память" -> if (treeUri != null) {
+                                  currentUri = treeUri
+                                  navigationStack.clear()
+                                  showBrowser()
+                              } else openFolderPicker()
+                              "Изображения" -> openCategory(CategoryItem(label, "image/", R.drawable.rs_images))
+                              "Видео" -> openCategory(CategoryItem(label, "video/", R.drawable.rs_video))
+                              "Аудио" -> openCategory(CategoryItem(label, "audio/", R.drawable.rs_audio))
+                              "Документы" -> openCategory(CategoryItem(label, "@documents", R.drawable.rs_documents))
+                              "Архивы" -> openCategory(CategoryItem(label, "@archives", R.drawable.rs_archives))
+                          }
+                      }
+                  }
+                  tabs.addView(item, LinearLayout.LayoutParams(-2, -2).apply {
+                      setMargins(dp(3), 0, dp(3), 0)
+                  })
+              }
+              strip.addView(tabs)
+              return strip
+          }
+
+          '''
+          if marker not in s:
+              raise SystemExit("Cannot locate storage-card insertion point")
+          s = s.replace(marker, method + marker, 1)
+          p.write_text(s)
+          m = Path("app/src/main/AndroidManifest.xml")
+          manifest = m.read_text().replace('android:label="RS Explorer Rust"', 'android:label="FR Manager"')
+          m.write_text(manifest)
+          PY
+          grep -n "buildTopTabs\|FR Manager" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/AndroidManifest.xml
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build native libraries and APK
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          cd rust-core
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o ../app/src/main/jniLibs build --release
+          cd ..
+          gradle --no-daemon -PskipRustBuild=true assembleDebug
+          mkdir -p ../../fr-manager-output
+          cp app/build/outputs/apk/debug/*.apk ../../fr-manager-output/FR-Manager-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FR-Manager-debug-APK
+          path: fr-manager-output/FR-Manager-debug.apk
+          if-no-files-found: error
+          retention-days: 14
