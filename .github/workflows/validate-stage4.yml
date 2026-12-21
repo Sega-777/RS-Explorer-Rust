@@ -47,6 +47,14 @@ jobs:
                   if "return_string(" in line:
                       print(f"{i + 1}: {line}")
               raise SystemExit(f"Expected at least 13 JNI fixes, found {count}")
+          # The text reader's closure returns String on success and String errors.
+          inside_reader = False
+          for i, line in enumerate(lines):
+              if "nativeReadText" in line:
+                  inside_reader = True
+              if inside_reader and "let result =" in line:
+                  lines[i] = line.replace("let result =", "let result: Result<String, String> =", 1)
+                  break
           p.write_text("\n".join(lines) + "\n")
           PY
 
