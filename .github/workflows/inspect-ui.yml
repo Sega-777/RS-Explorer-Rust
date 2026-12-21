@@ -19,12 +19,9 @@ jobs:
           mkdir -p stage4
           unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
           cd stage4/RS_Explorer_Rust
-          echo "=== MainActivity first 330 lines ==="
-          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n '1,330p'
-          echo "=== App manifest and labels ==="
+          echo "=== Browser rendering and navigation ==="
+          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n '295,470p'
+          echo "=== Navigation functions ==="
+          grep -nE 'currentUri|navigationStack|openEntry|navigate|goBack|onBackPressed|setOnClickListener.*directory|isDirectory' app/src/main/java/ru/rsexplorer/MainActivity.kt
+          echo "=== Manifest ==="
           cat app/src/main/AndroidManifest.xml
-          grep -RniE 'app_name|RS Explorer|RS Проводник|Explorer' app/src/main/res app/src/main/AndroidManifest.xml
-          echo "=== strings and styles ==="
-          find app/src/main/res/values -maxdepth 1 -type f -print -exec cat {} \;
-          echo "=== tab-related identifiers ==="
-          grep -RniE 'TabLayout|TabHost|tab|ViewPager|HorizontalScrollView|addTab|setSelected' app/src/main/java/ru/rsexplorer
