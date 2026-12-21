@@ -64,6 +64,16 @@ jobs:
           sed -i '/-t x86 \\/d; /-t x86_64 \\/d' scripts/build_android.sh
           grep -n 'abiFilters\|"-t"' app/build.gradle.kts
 
+      - name: Inspect Kotlin compile error context
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          echo "=== MainActivity.kt ==="
+          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n '1225,1245p'
+          echo "=== RemoteBrowserActivity.kt ==="
+          nl -ba app/src/main/java/ru/rsexplorer/network/RemoteBrowserActivity.kt | sed -n '1,25p;78,95p;130,145p;188,202p'
+          echo "=== RemoteClients.kt ==="
+          nl -ba app/src/main/java/ru/rsexplorer/network/RemoteClients.kt | sed -n '1,35p;210,280p'
+
       - name: Build Rust JNI libraries and Android APK
         working-directory: stage4/RS_Explorer_Rust
         run: |
