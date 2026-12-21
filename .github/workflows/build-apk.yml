@@ -1,0 +1,99 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-apk.yml"
+      - "RS_Explorer_Rust_Stage4.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract Stage 4 source
+        run: |
+          mkdir -p stage4
+          unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
+          test -d stage4/RS_Explorer_Rust/app
+          test -f stage4/RS_Explorer_Rust/rust-core/Cargo.toml
+
+      - name: Configure Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configure Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Configure Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Restrict package ABIs to requested architectures
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace('listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")',
+                        'listOf("arm64-v8a", "armeabi-v7a")')
+          s = s.replace('''        "-t", "x86",
+        "-t", "x86_64",
+''', '')
+          p.write_text(s)
+          p = Path("scripts/build_android.sh")
+          if p.exists():
+              s = p.read_text()
+              s = s.replace('  -t x86 \\\n  -t x86_64 \\\n', '')
+              p.write_text(s)
+          PY
+          grep -n 'abiFilters\|"-t"' app/build.gradle.kts
+
+      - name: Build Rust JNI libraries and Android APK
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o app/src/main/jniLibs build --release
+          gradle --no-daemon assembleDebug
+
+      - name: Verify APK and native ABIs
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | tee apk-contents.txt
+          grep -q 'lib/arm64-v8a/librs_core.so' apk-contents.txt
+          grep -q 'lib/armeabi-v7a/librs_core.so' apk-contents.txt
+          mkdir -p ../../apk-output
+          cp "$APK" ../../apk-output/RS-Explorer-Rust-debug.apk
+          sha256sum ../../apk-output/RS-Explorer-Rust-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RS-Explorer-Rust-APK-both-ABIs
+          path: apk-output/RS-Explorer-Rust-debug.apk
+          retention-days: 30
