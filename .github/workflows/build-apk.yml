@@ -62,7 +62,7 @@ jobs:
         working-directory: stage4/RS_Explorer_Rust
         run: |
           cargo ndk -t arm64-v8a -t armeabi-v7a -o app/src/main/jniLibs build --release
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon -PskipRustBuild=true assembleDebug
 
       - name: Verify APK and native ABIs
         working-directory: stage4/RS_Explorer_Rust
