@@ -47,7 +47,7 @@ jobs:
                   if "return_string(" in line:
                       print(f"{i + 1}: {line}")
               raise SystemExit(f"Expected at least 13 JNI fixes, found {count}")
-          p.write_text("\\n".join(lines) + "\\n")
+          p.write_text("\n".join(lines) + "\n")
           PY
 
       - name: Run Stage 4 static verification
