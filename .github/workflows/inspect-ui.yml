@@ -1,0 +1,29 @@
+name: Inspect RS Explorer UI
+
+"on":
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-ui.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect UI resources
+        run: |
+          mkdir -p stage4
+          unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
+          cd stage4/RS_Explorer_Rust
+          echo "=== layouts ==="
+          find app/src/main/res -type f \( -name '*.xml' -o -name '*.kt' \) | sort | grep -E 'layout|drawable|values' | head -250
+          echo "=== resource dimensions ==="
+          grep -RniE 'iconSize|category.*(size|icon)|width|height|textSize|padding|margin' app/src/main/res/values app/src/main/res/layout 2>/dev/null | head -250
+          echo "=== main activity UI ==="
+          grep -RniE 'ImageView|setImage|icon|category|RecyclerView|GridLayout|BottomNavigation|NavigationView' app/src/main/java/ru/rsexplorer | head -250
+          echo "=== assets and drawables ==="
+          find app/src/main/res/drawable* -maxdepth 1 -type f 2>/dev/null | sort | head -200
