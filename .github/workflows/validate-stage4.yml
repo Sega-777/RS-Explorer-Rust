@@ -33,15 +33,21 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
           p = Path("stage4/RS_Explorer_Rust/rust-core/src/lib.rs")
-          src = p.read_text()
-          pattern = r'(return_string\(&mut env,\s*result_json\(result\)\));'
-          fixed, count = re.subn(pattern, r'\1', src)
+          lines = p.read_text().splitlines()
+          count = 0
+          for i, line in enumerate(lines):
+              stripped = line.strip()
+              if stripped.startswith("return_string(") and stripped.endswith(");"):
+                  lines[i] = line.rstrip()[:-1]
+                  count += 1
           print(f"JNI tail expressions fixed: {count}")
           if count < 13:
+              for i, line in enumerate(lines):
+                  if "return_string(" in line:
+                      print(f"{i + 1}: {line}")
               raise SystemExit(f"Expected at least 13 JNI fixes, found {count}")
-          p.write_text(fixed)
+          p.write_text("\\n".join(lines) + "\\n")
           PY
 
       - name: Run Stage 4 static verification
