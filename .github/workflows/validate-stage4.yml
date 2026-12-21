@@ -1,0 +1,58 @@
+name: Deep validate Stage 4
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract Stage 4
+        run: |
+          mkdir -p stage4
+          unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
+          cd stage4/RS_Explorer_Rust
+          echo "=== README ==="
+          sed -n '1,240p' README.md
+          echo "=== Gradle settings ==="
+          cat settings.gradle.kts
+          cat build.gradle.kts
+          cat app/build.gradle.kts
+          echo "=== Gradle properties ==="
+          cat gradle.properties
+          echo "=== Android manifest ==="
+          cat app/src/main/AndroidManifest.xml
+          echo "=== Rust Cargo manifest ==="
+          cat rust-core/Cargo.toml
+          echo "=== Rust toolchain ==="
+          cat rust-toolchain.toml
+          echo "=== Build scripts ==="
+          cat scripts/build_android.sh
+          cat scripts/build_apk.sh
+          cat scripts/test_core.sh
+          echo "=== Stage 4 verification script ==="
+          sed -n '1,260p' scripts/verify_stage4.py
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Stage 4 static verification
+        run: |
+          cd stage4/RS_Explorer_Rust
+          python scripts/verify_stage4.py
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust tests
+        run: |
+          cd stage4/RS_Explorer_Rust/rust-core
+          cargo test --all-targets
