@@ -1,4 +1,4 @@
-name: Deep validate Stage 4
+name: Repair and validate Stage 4
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
       - "RS_Explorer_Rust_Stage4.zip"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -16,37 +16,33 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract Stage 4
         run: |
           mkdir -p stage4
           unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
-          cd stage4/RS_Explorer_Rust
-          echo "=== README ==="
-          sed -n '1,240p' README.md
-          echo "=== Gradle settings ==="
-          cat settings.gradle.kts
-          cat build.gradle.kts
-          cat app/build.gradle.kts
-          echo "=== Gradle properties ==="
-          cat gradle.properties
-          echo "=== Android manifest ==="
-          cat app/src/main/AndroidManifest.xml
-          echo "=== Rust Cargo manifest ==="
-          cat rust-core/Cargo.toml
-          echo "=== Rust toolchain ==="
-          cat rust-toolchain.toml
-          echo "=== Build scripts ==="
-          cat scripts/build_android.sh
-          cat scripts/build_apk.sh
-          cat scripts/test_core.sh
-          echo "=== Stage 4 verification script ==="
-          sed -n '1,260p' scripts/verify_stage4.py
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Fix JNI return expressions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("stage4/RS_Explorer_Rust/rust-core/src/lib.rs")
+          src = p.read_text()
+          pattern = r'(return_string\\(&mut env,\\s*result_json\\(result\\)\\));'
+          fixed, count = re.subn(pattern, r'\\1', src)
+          print(f"JNI tail expressions fixed: {count}")
+          if count < 13:
+              raise SystemExit(f"Expected at least 13 JNI fixes, found {count}")
+          p.write_text(fixed)
+          PY
 
       - name: Run Stage 4 static verification
         run: |
@@ -60,3 +56,23 @@ jobs:
         run: |
           cd stage4/RS_Explorer_Rust/rust-core
           cargo test --all-targets
+
+      - name: Save repaired Stage 4 archive
+        if: success()
+        run: |
+          cd stage4
+          zip -qr ../RS_Explorer_Rust_Stage4.zip RS_Explorer_Rust
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add RS_Explorer_Rust_Stage4.zip
+          git commit -m "Fix JNI return values in Stage 4"
+          git push
+
+      - name: Upload repaired source
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage4-repaired-source
+          path: RS_Explorer_Rust_Stage4.zip
+          retention-days: 30
