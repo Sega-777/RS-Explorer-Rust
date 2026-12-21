@@ -19,11 +19,12 @@ jobs:
           mkdir -p stage4
           unzip -q RS_Explorer_Rust_Stage4.zip -d stage4
           cd stage4/RS_Explorer_Rust
-          echo "=== layouts ==="
-          find app/src/main/res -type f \( -name '*.xml' -o -name '*.kt' \) | sort | grep -E 'layout|drawable|values' | head -250
-          echo "=== resource dimensions ==="
-          grep -RniE 'iconSize|category.*(size|icon)|width|height|textSize|padding|margin' app/src/main/res/values app/src/main/res/layout 2>/dev/null | head -250
-          echo "=== main activity UI ==="
-          grep -RniE 'ImageView|setImage|icon|category|RecyclerView|GridLayout|BottomNavigation|NavigationView' app/src/main/java/ru/rsexplorer | head -250
-          echo "=== assets and drawables ==="
-          find app/src/main/res/drawable* -maxdepth 1 -type f 2>/dev/null | sort | head -200
+          echo "=== MainActivity first 330 lines ==="
+          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n '1,330p'
+          echo "=== App manifest and labels ==="
+          cat app/src/main/AndroidManifest.xml
+          grep -RniE 'app_name|RS Explorer|RS Проводник|Explorer' app/src/main/res app/src/main/AndroidManifest.xml
+          echo "=== strings and styles ==="
+          find app/src/main/res/values -maxdepth 1 -type f -print -exec cat {} \;
+          echo "=== tab-related identifiers ==="
+          grep -RniE 'TabLayout|TabHost|tab|ViewPager|HorizontalScrollView|addTab|setSelected' app/src/main/java/ru/rsexplorer
