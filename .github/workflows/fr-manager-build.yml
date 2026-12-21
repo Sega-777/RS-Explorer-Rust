@@ -123,3 +123,5 @@ jobs:
           path: fr-manager-output/FR-Manager-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+# UI build workflow revision 1
