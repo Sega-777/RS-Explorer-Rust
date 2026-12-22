@@ -117,7 +117,7 @@ jobs:
                   <item name="android:textColorSecondary">#BEBEBE</item>
               </style>
               '''
-              xml = xml.replace("</resources>", dialog_style + "\\n</resources>")
+              xml = xml.replace("</resources>", dialog_style + "\n</resources>")
               styles.write_text(xml)
           m = Path("app/src/main/AndroidManifest.xml")
           manifest = m.read_text().replace('android:label="RS Explorer Rust"', 'android:label="FR Manager"')
