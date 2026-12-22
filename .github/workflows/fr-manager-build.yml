@@ -124,6 +124,9 @@ jobs:
           m.write_text(manifest)
           PY
           grep -n "buildTopTabs\|FR Manager" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/AndroidManifest.xml
+      - name: Verify source and resources
+        working-directory: stage4/RS_Explorer_Rust
+        run: python3 scripts/verify_stage3.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -148,6 +151,15 @@ jobs:
           gradle --no-daemon -PskipRustBuild=true assembleDebug
           mkdir -p ../../fr-manager-output
           cp app/build/outputs/apk/debug/*.apk ../../fr-manager-output/FR-Manager-debug.apk
+      - name: Verify APK package
+        working-directory: stage4/RS_Explorer_Rust
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          TOOL="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$TOOL"
+          "$TOOL" verify "$APK"
+          ls -lh "$APK"
       - uses: actions/upload-artifact@v4
         with:
           name: FR-Manager-debug-APK
