@@ -38,6 +38,8 @@ jobs:
           s = s.replace('LinearLayout.LayoutParams(dp(58), dp(58))', 'LinearLayout.LayoutParams(dp(72), dp(72))')
           s = s.replace('height = dp(116)', 'height = dp(136)')
           s = s.replace('row.addView(icon, LinearLayout.LayoutParams(dp(46), dp(46)))', 'row.addView(icon, LinearLayout.LayoutParams(dp(54), dp(54)))', 1)
+          s = s.replace('LinearLayout.LayoutParams(dp(46), dp(46))', 'LinearLayout.LayoutParams(dp(58), dp(58))')
+          s = s.replace('AlertDialog.Builder(this)', 'AlertDialog.Builder(this, R.style.FRDialogTheme)')
           s = s.replace('visibleEntries.forEach { entry -> list.addView(makeEntryRow(entry)) }', 'visibleEntries.forEach { entry ->\n            list.addView(makeEntryRow(entry))\n            list.addView(View(this).apply { setBackgroundColor(if (isLightTheme()) 0xffdddddd.toInt() else 0xff424242.toInt()) }, LinearLayout.LayoutParams(-1, dp(1)))\n        }', 1)
           s = s.replace('text("RS Проводник", 20f, white)', 'text("FR Manager", 20f, white)')
           s = s.replace('"RS Explorer Rust — файловый менеджер для Android без Root"', '"FR Manager — файловый менеджер для Android без Root"')
@@ -103,6 +105,20 @@ jobs:
               raise SystemExit("Cannot locate storage-card insertion point")
           s = s.replace(marker, method + marker, 1)
           p.write_text(s)
+          styles = Path("app/src/main/res/values/styles.xml")
+          xml = styles.read_text()
+          if "FRDialogTheme" not in xml:
+              dialog_style = '''
+              <style name="FRDialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+                  <item name="android:colorAccent">#2196F3</item>
+                  <item name="android:colorBackground">#404040</item>
+                  <item name="android:windowBackground">#404040</item>
+                  <item name="android:textColorPrimary">#F5F5F5</item>
+                  <item name="android:textColorSecondary">#BEBEBE</item>
+              </style>
+              '''
+              xml = xml.replace("</resources>", dialog_style + "\\n</resources>")
+              styles.write_text(xml)
           m = Path("app/src/main/AndroidManifest.xml")
           manifest = m.read_text().replace('android:label="RS Explorer Rust"', 'android:label="FR Manager"')
           m.write_text(manifest)
