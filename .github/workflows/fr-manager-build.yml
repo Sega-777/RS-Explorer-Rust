@@ -24,8 +24,8 @@ jobs:
           p = Path("app/src/main/java/ru/rsexplorer/MainActivity.kt")
           s = p.read_text()
           checks = [
-              ('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))', 'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(48)))', 'home toolbar'),
-              ('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))\\n        val activeTopTab = when (titleOverride) { "Изображения" -> "Изображения"; "Видео" -> "Видео"; "Аудио" -> "Аудио"; "Документы" -> "Документы"; "Архивы" -> "Архивы"; "Приложения" -> "Приложения"; else -> "Память" }\\n        page.addView(buildTopTabs(activeTopTab), LinearLayout.LayoutParams(-1, dp(48)))', 'browser toolbar'),
+              ('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))', 'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(48)))', 'home toolbar'),
+              ('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))\n        val activeTopTab = when (titleOverride) { "Изображения" -> "Изображения"; "Видео" -> "Видео"; "Аудио" -> "Аудио"; "Документы" -> "Документы"; "Архивы" -> "Архивы"; "Приложения" -> "Приложения"; else -> "Память" }\n        page.addView(buildTopTabs(activeTopTab), LinearLayout.LayoutParams(-1, dp(48)))', 'browser toolbar'),
           ]
           for old, new, label in checks:
               if old not in s:
@@ -38,11 +38,7 @@ jobs:
           s = s.replace('LinearLayout.LayoutParams(dp(58), dp(58))', 'LinearLayout.LayoutParams(dp(72), dp(72))')
           s = s.replace('height = dp(116)', 'height = dp(136)')
           s = s.replace('row.addView(icon, LinearLayout.LayoutParams(dp(46), dp(46)))', 'row.addView(icon, LinearLayout.LayoutParams(dp(54), dp(54)))', 1)
-          s = s.replace('visibleEntries.forEach { entry -> list.addView(makeEntryRow(entry)) }', 'visibleEntries.forEach { entry ->\\n            list.addView(makeEntryRow(entry))\\n            list.addView(View(this).apply { setBackgroundColor(if (isLightTheme()) 0xffdddddd.toInt() else 0xff424242.toInt()) }, LinearLayout.LayoutParams(-1, dp(1)))\\n        }', 1)
-          s = s.replace('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))',
-                        'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(48)))')
-          s = s.replace('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))',
-                        'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))\n        page.addView(buildTopTabs("Память"), LinearLayout.LayoutParams(-1, dp(48)))')
+          s = s.replace('visibleEntries.forEach { entry -> list.addView(makeEntryRow(entry)) }', 'visibleEntries.forEach { entry ->\n            list.addView(makeEntryRow(entry))\n            list.addView(View(this).apply { setBackgroundColor(if (isLightTheme()) 0xffdddddd.toInt() else 0xff424242.toInt()) }, LinearLayout.LayoutParams(-1, dp(1)))\n        }', 1)
           s = s.replace('text("RS Проводник", 20f, white)', 'text("FR Manager", 20f, white)')
           s = s.replace('"RS Explorer Rust — файловый менеджер для Android без Root"', '"FR Manager — файловый менеджер для Android без Root"')
           marker = '    private fun buildStorageCards(): View {'
