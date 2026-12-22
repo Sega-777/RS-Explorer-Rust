@@ -23,6 +23,17 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/java/ru/rsexplorer/MainActivity.kt")
           s = p.read_text()
+          s = s.replace("DocumentsContract.ACTION_OPEN_DOCUMENT_TREE", "Intent.ACTION_OPEN_DOCUMENT_TREE")
+          p.write_text(s)
+          for source in Path("app/src/main/java").rglob("*.kt"):
+              code = source.read_text()
+              code = code.replace("singleLine = true", "isSingleLine = true")
+              if source.name == "RemoteClients.kt" and "import java.net.URI" not in code:
+                  lines = code.splitlines()
+                  lines.insert(1, "import java.net.URI")
+                  code = "\\n".join(lines) + "\\n"
+              source.write_text(code)
+          s = p.read_text()
           checks = [
               ('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))', 'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(48)))', 'home toolbar'),
               ('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))\n        val activeTopTab = when (titleOverride) { "Изображения" -> "Изображения"; "Видео" -> "Видео"; "Аудио" -> "Аудио"; "Документы" -> "Документы"; "Архивы" -> "Архивы"; "Приложения" -> "Приложения"; else -> "Память" }\n        page.addView(buildTopTabs(activeTopTab), LinearLayout.LayoutParams(-1, dp(48)))', 'browser toolbar'),
