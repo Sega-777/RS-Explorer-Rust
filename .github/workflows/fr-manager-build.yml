@@ -35,7 +35,7 @@ jobs:
               source.write_text(code)
           s = p.read_text()
           checks = [
-              ('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))', 'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(48)))', 'home toolbar'),
+              ('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))', 'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(42)))', 'home toolbar'),
               ('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))\n        val activeTopTab = when (titleOverride) { "Изображения" -> "Изображения"; "Видео" -> "Видео"; "Аудио" -> "Аудио"; "Документы" -> "Документы"; "Архивы" -> "Архивы"; "Приложения" -> "Приложения"; else -> "Память" }\n        page.addView(buildTopTabs(activeTopTab), LinearLayout.LayoutParams(-1, dp(48)))', 'browser toolbar'),
           ]
           for old, new, label in checks:
@@ -44,8 +44,8 @@ jobs:
               s = s.replace(old, new, 1)
           s = s.replace('text("RS Проводник", 20f, white)', 'text("FR Manager", 20f, white)')
           s = s.replace('"RS Explorer Rust — файловый менеджер для Android без Root"', '"FR Manager — файловый менеджер для Android без Root"')
-          s = s.replace('LinearLayout.LayoutParams(dp(86), dp(86))', 'LinearLayout.LayoutParams(dp(112), dp(112))', 1)
-          s = s.replace('height = dp(142)', 'height = dp(168)', 1)
+          s = s.replace('LinearLayout.LayoutParams(dp(86), dp(86))', 'LinearLayout.LayoutParams(dp(44), dp(44))', 1)
+          s = s.replace('height = dp(142)', 'height = dp(142)', 1)
           s = s.replace('LinearLayout.LayoutParams(dp(58), dp(58))', 'LinearLayout.LayoutParams(dp(72), dp(72))')
           s = s.replace('height = dp(116)', 'height = dp(136)')
           s = s.replace('row.addView(icon, LinearLayout.LayoutParams(dp(46), dp(46)))', 'row.addView(icon, LinearLayout.LayoutParams(dp(54), dp(54)))', 1)
@@ -65,27 +65,24 @@ jobs:
                   isHorizontalScrollBarEnabled = false
                   setBackgroundColor(toolbarSurface)
                   clipToPadding = false
+                  overScrollMode = View.OVER_SCROLL_NEVER
               }
               val tabs = LinearLayout(this).apply {
                   orientation = LinearLayout.HORIZONTAL
                   gravity = Gravity.CENTER_VERTICAL
-                  setPadding(dp(10), dp(4), dp(10), dp(4))
+                  setPadding(dp(8), 0, dp(8), 0)
               }
               val definitions = listOf(
                   "Главная", "Память", "Изображения", "Видео", "Аудио", "Документы", "Архивы", "Приложения"
               )
               definitions.forEach { label ->
                   val selected = label == active
-                  val item = TextView(this).apply {
-                      text = label
-                      textSize = 13f
-                      typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                  val item = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
                       gravity = Gravity.CENTER
-                      setTextColor(if (selected) Color.WHITE else muted)
-                      setPadding(dp(15), dp(8), dp(15), dp(8))
-                      background = rounded(if (selected) blue else Color.TRANSPARENT, 22)
                       isClickable = true
                       isFocusable = true
+                      setPadding(dp(11), 0, dp(11), 0)
                       setOnClickListener {
                           when (label) {
                               "Главная" -> showHome()
@@ -103,11 +100,20 @@ jobs:
                           }
                       }
                   }
-                  tabs.addView(item, LinearLayout.LayoutParams(-2, -2).apply {
-                      setMargins(dp(3), 0, dp(3), 0)
-                  })
+                  item.addView(TextView(this).apply {
+                      text = label
+                      textSize = 13f
+                      gravity = Gravity.CENTER
+                      typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                      setTextColor(if (selected) white else muted)
+                      maxLines = 1
+                  }, LinearLayout.LayoutParams(-2, 0, 1f))
+                  item.addView(View(this).apply {
+                      setBackgroundColor(if (selected) blue else Color.TRANSPARENT)
+                  }, LinearLayout.LayoutParams(-1, dp(2)))
+                  tabs.addView(item, LinearLayout.LayoutParams(-2, -1))
               }
-              strip.addView(tabs)
+              strip.addView(tabs, android.widget.HorizontalScrollView.LayoutParams(-2, -1))
               return strip
           }
 
