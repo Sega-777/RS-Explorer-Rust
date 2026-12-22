@@ -47,7 +47,7 @@ jobs:
                   setPadding(dp(10), dp(4), dp(10), dp(4))
               }
               val definitions = listOf(
-                  "Главная", "Память", "Изображения", "Видео", "Аудио", "Документы", "Архивы"
+                  "Главная", "Память", "Изображения", "Видео", "Аудио", "Документы", "Архивы", "Приложения"
               )
               definitions.forEach { label ->
                   val selected = label == active
@@ -74,6 +74,7 @@ jobs:
                               "Аудио" -> openCategory(CategoryItem(label, "audio/", R.drawable.rs_audio))
                               "Документы" -> openCategory(CategoryItem(label, "@documents", R.drawable.rs_documents))
                               "Архивы" -> openCategory(CategoryItem(label, "@archives", R.drawable.rs_archives))
+                              "Приложения" -> openCategory(CategoryItem(label, "application/vnd.android.package-archive", R.drawable.rs_apps))
                           }
                       }
                   }
@@ -125,3 +126,5 @@ jobs:
           retention-days: 14
 
 # UI build workflow revision 1
+
+# Add applications to the top-level category navigation.
