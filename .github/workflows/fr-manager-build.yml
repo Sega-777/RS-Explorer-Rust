@@ -36,7 +36,7 @@ jobs:
           s = p.read_text()
           checks = [
               ('page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))', 'page.addView(buildHomeToolbar(), LinearLayout.LayoutParams(-1, dp(68)))\n        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(42)))', 'home toolbar'),
-              ('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56)))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56)))\n        val activeTopTab = when (titleOverride) { "Изображения" -> "Изображения"; "Видео" -> "Видео"; "Аудио" -> "Аудио"; "Документы" -> "Документы"; "Архивы" -> "Архивы"; "Приложения" -> "Приложения"; else -> "Память" }\n        page.addView(buildTopTabs(activeTopTab), LinearLayout.LayoutParams(-1, dp(48)))', 'browser toolbar'),
+              ('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(64)))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56)))\n        val activeTopTab = when (titleOverride) { "Изображения" -> "Изображения"; "Видео" -> "Видео"; "Аудио" -> "Аудио"; "Документы" -> "Документы"; "Архивы" -> "Архивы"; "Приложения" -> "Приложения"; else -> "Память" }\n        page.addView(buildTopTabs(activeTopTab), LinearLayout.LayoutParams(-1, dp(48)))', 'browser toolbar'),
           ]
           for old, new, label in checks:
               if old not in s:
