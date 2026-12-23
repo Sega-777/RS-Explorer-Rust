@@ -443,6 +443,7 @@ jobs:
               '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false\n        window.statusBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff202126.toInt()\n        window.navigationBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff191a1e.toInt()',
               1
           )
+          s = s.replace('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56))))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56)))')
           p.write_text(s)
           PY
           nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n "205,230p;345,375p"
