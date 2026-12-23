@@ -408,8 +408,8 @@ jobs:
           s = s[:crumb_start] + breadcrumb_block + s[scroll_start:]
 
           # Use a four-column icon grid like the original device view.
-          cell_pattern = r'visibleEntries\\.forEach \\{ entry ->\\s*list\\.addView\\(makeEntryRow\\(entry\\)\\)\\s*list\\.addView\\(View\\(this\\)\\.apply \\{ setBackgroundColor\\(if \\(isLightTheme\\(\\)\\) 0xffdddddd\\.toInt\\(\\) else 0xff424242\\.toInt\\(\\)\\) \\}, LinearLayout\\.LayoutParams\\(-1, dp\\(1\\)\\)\\)\\s*\\}'
-          new_cell = '''            val grid = GridLayout(this).apply {            val grid = GridLayout(this).apply {
+          cell_pattern = r'visibleEntries\.forEach \{ entry ->\s*list\.addView\(makeEntryRow\(entry\)\)\s*list\.addView\(View\(this\)\.apply \{ setBackgroundColor\(if \(isLightTheme\(\)\) 0xffdddddd\.toInt\(\) else 0xff424242\.toInt\(\)\) \}, LinearLayout\.LayoutParams\(-1, dp\(1\)\)\)\s*\}'
+          new_cell = '''            val grid = GridLayout(this).apply {
                       columnCount = 4
                       useDefaultMargins = false
                       setPadding(dp(7), dp(2), dp(7), dp(10))
