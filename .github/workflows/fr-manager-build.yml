@@ -165,15 +165,9 @@ jobs:
           }
 
           '''
-          s, n = re.subn(
-              r'    private fun buildHomeToolbar\(\): View \{.*?\n    \}\n(?=\n    private fun )',
-              home_toolbar + '    private fun buildStorageCards(): View {',
-              s,
-              count=1,
-              flags=re.S
-          )
-          if n != 1:
-              raise SystemExit("Cannot replace home toolbar")
+          home_start = s.index('    private fun buildHomeToolbar(): View {')
+          home_end = s.index('    private fun buildTopTabs(', home_start)
+          s = s[:home_start] + home_toolbar + s[home_end:]
 
           browser_toolbar = '''    private fun buildBrowserToolbar(titleOverride: String?): View {
               val label = if (selectedEntries.isNotEmpty()) "Выбрано: ${selectedEntries.size}" else (titleOverride ?: "Устройство")
