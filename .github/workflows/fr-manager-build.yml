@@ -487,8 +487,7 @@ jobs:
           )
           s = s.replace(
               '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false',
-              '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false\n        deviceTabOpen = true',
-              '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false\n        window.statusBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff202126.toInt()\n        window.navigationBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff191a1e.toInt()',
+              '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false\n        deviceTabOpen = true\n        window.statusBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff202126.toInt()\n        window.navigationBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff191a1e.toInt()',
               1
           )
           s = s.replace('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56))))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56)))')
