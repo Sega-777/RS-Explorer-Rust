@@ -24,6 +24,7 @@ jobs:
           p = Path("app/src/main/java/ru/rsexplorer/MainActivity.kt")
           s = p.read_text()
           s = s.replace("DocumentsContract.ACTION_OPEN_DOCUMENT_TREE", "Intent.ACTION_OPEN_DOCUMENT_TREE")
+          s = s.replace("    private var showingHome = true", "    private var showingHome = true\n    private var deviceTabOpen = true")
           p.write_text(s)
           for source in Path("app/src/main/java").rglob("*.kt"):
               code = source.read_text()
@@ -46,7 +47,7 @@ jobs:
           s = s.replace('"RS Explorer Rust — файловый менеджер для Android без Root"', '"FR Manager — файловый менеджер для Android без Root"')
           s = s.replace('LinearLayout.LayoutParams(dp(86), dp(86))', 'LinearLayout.LayoutParams(dp(44), dp(44))', 1)
           s = s.replace('height = dp(142)', 'height = dp(142)', 1)
-          s = s.replace('LinearLayout.LayoutParams(dp(58), dp(58))', 'LinearLayout.LayoutParams(dp(72), dp(72))')
+          s = s.replace('LinearLayout.LayoutParams(dp(58), dp(58))', 'LinearLayout.LayoutParams(dp(44), dp(44))')
           s = s.replace('height = dp(116)', 'height = dp(136)')
           s = s.replace('row.addView(icon, LinearLayout.LayoutParams(dp(46), dp(46)))', 'row.addView(icon, LinearLayout.LayoutParams(dp(54), dp(54)))', 1)
           s = s.replace('LinearLayout.LayoutParams(dp(46), dp(46))', 'LinearLayout.LayoutParams(dp(58), dp(58))')
@@ -161,7 +162,10 @@ jobs:
           )
 
           home_toolbar = '''    private fun buildHomeToolbar(): View {
-              return buildTabToolbar("Главная", false)
+              return buildTabToolbar("Главная", deviceTabOpen) {
+                  deviceTabOpen = false
+                  showHome()
+              }
           }
 
           '''
@@ -203,6 +207,7 @@ jobs:
            * control, new-location button, search and overflow actions.
            */
           private fun buildTabToolbar(label: String, canClose: Boolean, closeAction: () -> Unit = {}): View {
+              if (!showingHome) deviceTabOpen = true
               val bar = toolbarContainer()
               bar.setBackgroundColor(if (isLightTheme()) toolbarSurface else 0xff202126.toInt())
               bar.addView(toolbarButton("☰", "Меню") { showDrawer() },
@@ -210,32 +215,74 @@ jobs:
               bar.addView(toolbarButton("⌂", "Главная") { showHome() },
                   LinearLayout.LayoutParams(dp(32), dp(56)))
 
-              val tab = LinearLayout(this).apply {
-                  orientation = LinearLayout.HORIZONTAL
-                  gravity = Gravity.CENTER_VERTICAL
-                  background = rounded(if (isLightTheme()) 0xffd5d5d8.toInt() else 0xff303135.toInt(), 30)
-                  setPadding(dp(9), 0, dp(5), 0)
-              }
-              tab.addView(text(if (label == "Главная") "⌂" else "▤", 21f, white),
-                  LinearLayout.LayoutParams(dp(25), -1))
-              tab.addView(text(label, 16f, white).apply {
-                  maxLines = 1
-                  ellipsize = TextUtils.TruncateAt.END
-                  gravity = Gravity.CENTER_VERTICAL
-              }, LinearLayout.LayoutParams(0, -1, 1f))
-              if (canClose) {
-                  tab.addView(TextView(this).apply {
-                      text = "×"
-                      textSize = 27f
-                      gravity = Gravity.CENTER
-                      setTextColor(muted)
+              if (deviceTabOpen) {
+                  val tab = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      background = rounded(
+                          if (isLightTheme()) 0xffd5d5d8.toInt() else 0xff303135.toInt(), 30
+                      )
+                      setPadding(dp(9), 0, dp(5), 0)
                       isClickable = true
-                      setOnClickListener { closeAction() }
-                  }, LinearLayout.LayoutParams(dp(34), -1))
+                      isFocusable = true
+                      setOnClickListener {
+                          if (showingHome) {
+                              if (treeUri != null) {
+                                  currentUri = treeUri
+                                  navigationStack.clear()
+                                  showBrowser()
+                              } else openFolderPicker()
+                          }
+                      }
+                  }
+                  tab.addView(text("▤", 21f, white), LinearLayout.LayoutParams(dp(25), -1))
+                  tab.addView(text("Устройство", 16f, white).apply {
+                      maxLines = 1
+                      ellipsize = TextUtils.TruncateAt.END
+                      gravity = Gravity.CENTER_VERTICAL
+                  }, LinearLayout.LayoutParams(0, -1, 1f))
+                  if (canClose) {
+                      tab.addView(TextView(this).apply {
+                          text = "×"
+                          textSize = 27f
+                          gravity = Gravity.CENTER
+                          setTextColor(muted)
+                          isClickable = true
+                          setOnClickListener {
+                              it.isPressed = false
+                              closeAction()
+                          }
+                      }, LinearLayout.LayoutParams(dp(34), -1))
+                  }
+                  var downX = 0f
+                  tab.setOnTouchListener { _, event ->
+                      when (event.actionMasked) {
+                          android.view.MotionEvent.ACTION_DOWN -> {
+                              downX = event.x
+                              false
+                          }
+                          android.view.MotionEvent.ACTION_UP -> {
+                              val delta = event.x - downX
+                              if (kotlin.math.abs(delta) > dp(42)) {
+                                  if (delta < 0 && showingHome) {
+                                      if (treeUri != null) {
+                                          currentUri = treeUri
+                                          navigationStack.clear()
+                                          showBrowser()
+                                      } else openFolderPicker()
+                                  } else if (delta > 0 && !showingHome) {
+                                      showHome()
+                                  }
+                                  true
+                              } else false
+                          }
+                          else -> false
+                      }
+                  }
+                  bar.addView(tab, LinearLayout.LayoutParams(dp(138), dp(36)).apply {
+                      setMargins(dp(3), 0, dp(4), 0)
+                  })
               }
-              bar.addView(tab, LinearLayout.LayoutParams(dp(138), dp(36)).apply {
-                  setMargins(dp(3), 0, dp(4), 0)
-              })
 
               bar.addView(toolbarButton("◉", "Новая вкладка / выбрать папку") {
                   openFolderPicker()
@@ -440,6 +487,7 @@ jobs:
           )
           s = s.replace(
               '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false',
+              '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false\n        deviceTabOpen = true',
               '    private fun showBrowser(entriesOverride: List<SafStorageRepository.Entry>? = null, titleOverride: String? = null, searchMode: Boolean = false) {\n        showingHome = false\n        window.statusBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff202126.toInt()\n        window.navigationBarColor = if (isLightTheme()) 0xffeeeeee.toInt() else 0xff191a1e.toInt()',
               1
           )
