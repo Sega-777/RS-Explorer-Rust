@@ -113,7 +113,7 @@ jobs:
                   }, LinearLayout.LayoutParams(-1, dp(2)))
                   tabs.addView(item, LinearLayout.LayoutParams(-2, -1))
               }
-              strip.addView(tabs, android.widget.HorizontalScrollView.LayoutParams(-2, -1))
+              strip.addView(tabs, FrameLayout.LayoutParams(-2, -1))
               return strip
           }
 
@@ -445,6 +445,7 @@ jobs:
           )
           p.write_text(s)
           PY
+          nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n "205,230p;345,375p"
           grep -n "buildTabToolbar\\|buildBreadcrumbBar\\|makeGridEntryCell\\|FR Manager" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/AndroidManifest.xml
       - name: Verify source and resources
         working-directory: stage4/RS_Explorer_Rust
