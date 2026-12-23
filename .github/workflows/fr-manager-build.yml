@@ -166,7 +166,7 @@ jobs:
 
           '''
           s, n = re.subn(
-              r'    private fun buildHomeToolbar\(\): View \{.*?\n    \}\n\n    private fun buildStorageCards\(\): View \{',
+              r'    private fun buildHomeToolbar\(\): View \{.*?\n    \}\n(?=\n    private fun )',
               home_toolbar + '    private fun buildStorageCards(): View {',
               s,
               count=1,
