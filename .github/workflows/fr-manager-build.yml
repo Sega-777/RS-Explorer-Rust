@@ -295,7 +295,7 @@ jobs:
           private inner class FolderTileIcon(
               private val folderName: String,
               private val hidden: Boolean
-          ) : View(this) {
+          ) : View(this@MainActivity) {
               private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
               override fun onDraw(canvas: Canvas) {
