@@ -444,6 +444,12 @@ jobs:
               1
           )
           s = s.replace('page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56))))', 'page.addView(buildBrowserToolbar(titleOverride), LinearLayout.LayoutParams(-1, dp(56)))')
+          s = s.replace(
+              'val documentId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()',
+              'val documentId = runCatching { if (uri.path?.contains("/tree/") == true) DocumentsContract.getTreeDocumentId(uri) else DocumentsContract.getDocumentId(uri) }.getOrNull()'
+          )
+          s = s.replace('LinearLayout.LayoutParams(dp(64), dp(59))', 'LinearLayout.LayoutParams(dp(72), dp(62))', 1)
+          s = s.replace('height = dp(108)', 'height = dp(118)', 1)
           p.write_text(s)
           PY
           nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n "205,230p;345,375p"
