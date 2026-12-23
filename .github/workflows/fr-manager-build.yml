@@ -140,7 +140,303 @@ jobs:
           manifest = m.read_text().replace('android:label="RS Explorer Rust"', 'android:label="FR Manager"')
           m.write_text(manifest)
           PY
-          grep -n "buildTopTabs\|FR Manager" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("app/src/main/java/ru/rsexplorer/MainActivity.kt")
+          s = p.read_text()
+
+          # The original app uses open-file tabs in the toolbar, not a row of file categories.
+          s = s.replace(
+              '        page.addView(buildTopTabs("Главная"), LinearLayout.LayoutParams(-1, dp(42)))\n',
+              ''
+          )
+          s = re.sub(
+              r'\n\s*val activeTopTab = when \(titleOverride\) \{.*?\n\s*page\.addView\(buildTopTabs\(activeTopTab\), LinearLayout\.LayoutParams\(-1, dp\(42\)\)\)',
+              '',
+              s,
+              count=1,
+              flags=re.S
+          )
+
+          home_toolbar = '''    private fun buildHomeToolbar(): View {
+              return buildTabToolbar("Главная", false)
+          }
+
+          '''
+          s, n = re.subn(
+              r'    private fun buildHomeToolbar\(\): View \{.*?\n    \}\n\n    private fun buildStorageCards\(\): View \{',
+              home_toolbar + '    private fun buildStorageCards(): View {',
+              s,
+              count=1,
+              flags=re.S
+          )
+          if n != 1:
+              raise SystemExit("Cannot replace home toolbar")
+
+          browser_toolbar = '''    private fun buildBrowserToolbar(titleOverride: String?): View {
+              val label = if (selectedEntries.isNotEmpty()) "Выбрано: ${selectedEntries.size}" else (titleOverride ?: "Устройство")
+              return buildTabToolbar(label, true) {
+                  if (selectedEntries.isNotEmpty()) {
+                      selectedEntries.clear()
+                      showBrowser()
+                  } else if (titleOverride != null) {
+                      currentUri = treeUri
+                      navigationStack.clear()
+                      showBrowser()
+                  } else {
+                      showHome()
+                  }
+              }
+          }
+
+          '''
+          s, n = re.subn(
+              r'    private fun buildBrowserToolbar\(titleOverride: String\?\): View \{.*?\n    \}\n\n    private fun makeParentRow\(\): View \{',
+              browser_toolbar + '    private fun makeParentRow(): View {',
+              s,
+              count=1,
+              flags=re.S
+          )
+          if n != 1:
+              raise SystemExit("Cannot replace browser toolbar")
+
+          new_toolbar_helpers = r'''
+          /**
+           * RS-style tab strip: menu, home shortcut, active device tab with close
+           * control, new-location button, search and overflow actions.
+           */
+          private fun buildTabToolbar(label: String, canClose: Boolean, closeAction: () -> Unit = {}): View {
+              val bar = toolbarContainer()
+              bar.addView(toolbarButton("☰", "Меню") { showDrawer() },
+                  LinearLayout.LayoutParams(dp(40), dp(56)))
+              bar.addView(toolbarButton("⌂", "Главная") { showHome() },
+                  LinearLayout.LayoutParams(dp(32), dp(56)))
+
+              val tab = LinearLayout(this).apply {
+                  orientation = LinearLayout.HORIZONTAL
+                  gravity = Gravity.CENTER_VERTICAL
+                  background = rounded(if (isLightTheme()) 0xffd5d5d8.toInt() else 0xff303135.toInt(), 30)
+                  setPadding(dp(9), 0, dp(5), 0)
+              }
+              tab.addView(text(if (label == "Главная") "⌂" else "▤", 21f, white),
+                  LinearLayout.LayoutParams(dp(25), -1))
+              tab.addView(text(label, 16f, white).apply {
+                  maxLines = 1
+                  ellipsize = TextUtils.TruncateAt.END
+                  gravity = Gravity.CENTER_VERTICAL
+              }, LinearLayout.LayoutParams(0, -1, 1f))
+              if (canClose) {
+                  tab.addView(TextView(this).apply {
+                      text = "×"
+                      textSize = 27f
+                      gravity = Gravity.CENTER
+                      setTextColor(muted)
+                      isClickable = true
+                      setOnClickListener { closeAction() }
+                  }, LinearLayout.LayoutParams(dp(34), -1))
+              }
+              bar.addView(tab, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                  setMargins(dp(3), 0, dp(4), 0)
+              })
+
+              bar.addView(toolbarButton("◉", "Новая вкладка / выбрать папку") {
+                  openFolderPicker()
+              }, LinearLayout.LayoutParams(dp(34), dp(54)))
+              bar.addView(toolbarButton("⌕", "Поиск") { beginSearch() },
+                  LinearLayout.LayoutParams(dp(42), dp(54)))
+              bar.addView(toolbarButton("⋮", "Дополнительно") {
+                  if (showingHome) showHomeOverflow(it) else showBrowserOverflow(it)
+              }, LinearLayout.LayoutParams(dp(34), dp(54)))
+              return bar
+          }
+
+          private fun buildBreadcrumbBar(): View {
+              val row = LinearLayout(this).apply {
+                  orientation = LinearLayout.HORIZONTAL
+                  gravity = Gravity.CENTER_VERTICAL
+                  setPadding(dp(18), 0, dp(14), 0)
+              }
+              val pathScroll = android.widget.HorizontalScrollView(this).apply {
+                  isHorizontalScrollBarEnabled = false
+                  overScrollMode = View.OVER_SCROLL_NEVER
+                  gravity = Gravity.CENTER_VERTICAL
+              }
+              pathScroll.addView(text(buildBreadcrumbPath(), 14f, muted).apply {
+                  maxLines = 1
+                  setPadding(0, dp(6), dp(8), dp(6))
+              })
+              row.addView(pathScroll, LinearLayout.LayoutParams(0, dp(48), 1f))
+              val percent = storageStats().third
+              val badge = TextView(this).apply {
+                  text = "◔  ${percent}%  ›"
+                  textSize = 13f
+                  gravity = Gravity.CENTER
+                  setTextColor(white)
+                  setPadding(dp(8), dp(5), dp(6), dp(5))
+                  background = rounded(if (isLightTheme()) 0xffdddddd.toInt() else 0xff3c3e42.toInt(), 8)
+                  isClickable = true
+                  setOnClickListener { analyzeStorage() }
+              }
+              row.addView(badge, LinearLayout.LayoutParams(-2, dp(34)))
+              return row
+          }
+
+          private fun buildBreadcrumbPath(): String {
+              val uri = currentUri ?: treeUri ?: return "/"
+              val documentId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+                  ?: return "/  >  ${currentFolderName()}"
+              val volume = documentId.substringBefore(':')
+              val relative = documentId.substringAfter(':', "")
+              val parts = if (volume.equals("primary", true)) {
+                  mutableListOf("storage", "emulated", "0")
+              } else {
+                  mutableListOf("storage", volume)
+              }
+              if (relative.isNotBlank()) parts.addAll(relative.split('/').filter { it.isNotBlank() })
+              return "/  >  " + parts.joinToString("  >  ")
+          }
+
+          private inner class FolderTileIcon(
+              private val folderName: String,
+              private val hidden: Boolean
+          ) : View(this) {
+              private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+              override fun onDraw(canvas: Canvas) {
+                  super.onDraw(canvas)
+                  val w = width.toFloat()
+                  val h = height.toFloat()
+                  val left = w * 0.025f
+                  val top = h * 0.17f
+                  val right = w * 0.975f
+                  val bottom = h * 0.94f
+                  val folder = android.graphics.Path().apply {
+                      moveTo(left, top + h * 0.12f)
+                      lineTo(left + w * 0.30f, top + h * 0.12f)
+                      lineTo(left + w * 0.37f, top)
+                      lineTo(left + w * 0.62f, top)
+                      quadTo(left + w * 0.69f, top, left + w * 0.70f, top + h * 0.12f)
+                      lineTo(right - w * 0.05f, top + h * 0.12f)
+                      quadTo(right, top + h * 0.12f, right, top + h * 0.24f)
+                      lineTo(right, bottom - h * 0.08f)
+                      quadTo(right, bottom, right - w * 0.08f, bottom)
+                      lineTo(left + w * 0.08f, bottom)
+                      quadTo(left, bottom, left, bottom - h * 0.08f)
+                      close()
+                  }
+                  paint.style = Paint.Style.FILL
+                  paint.color = if (hidden) 0xff252c39.toInt() else 0xff4e679d.toInt()
+                  canvas.drawPath(folder, paint)
+                  canvas.save()
+                  canvas.clipPath(folder)
+                  paint.color = if (hidden) 0xff202633.toInt() else 0xff607bb3.toInt()
+                  canvas.drawOval(RectF(left - w * 0.08f, top + h * 0.12f, right + w * 0.12f, bottom + h * 0.24f), paint)
+                  canvas.restore()
+
+                  val overlay = when (folderName.lowercase(Locale.ROOT)) {
+                      "dcim" -> "●"
+                      "download" -> "↓"
+                      "android" -> "⬡"
+                      "documents" -> "▤"
+                      "movies" -> "▶"
+                      "music" -> "♫"
+                      "pictures" -> "▧"
+                      else -> ""
+                  }
+                  if (overlay.isNotEmpty()) {
+                      paint.color = Color.WHITE
+                      paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                      paint.textSize = h * 0.39f
+                      canvas.drawText(overlay, left + w * 0.06f, bottom - h * 0.03f, paint)
+                  }
+              }
+          }
+
+          private fun makeGridEntryCell(entry: SafStorageRepository.Entry): View {
+              val selected = selectedEntries.containsKey(entry.uri.toString())
+              val cell = LinearLayout(this).apply {
+                  orientation = LinearLayout.VERTICAL
+                  gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                  setPadding(dp(3), dp(5), dp(3), dp(2))
+                  background = if (selected) rounded(if (isLightTheme()) 0xffd9ecfb.toInt() else 0xff28547a.toInt(), 8) else null
+                  isClickable = true
+                  isFocusable = true
+                  setOnClickListener {
+                      if (selectedEntries.isNotEmpty()) toggleSelection(entry) else openEntry(entry)
+                  }
+                  setOnLongClickListener { toggleSelection(entry); true }
+              }
+              val iconFrame = FrameLayout(this)
+              if (entry.isDirectory) {
+                  iconFrame.addView(FolderTileIcon(entry.name, entry.name.startsWith(".")),
+                      FrameLayout.LayoutParams(-1, -1))
+              } else {
+                  iconFrame.addView(TextView(this).apply {
+                      text = if (selected) "✓" else fileIcon(entry)
+                      textSize = 27f
+                      gravity = Gravity.CENTER
+                      setTextColor(if (selected) Color.WHITE else fileIconColor(entry))
+                      background = rounded(if (selected) blue else if (isLightTheme()) 0xffe4e4e4.toInt() else 0xff30343c.toInt(), 9)
+                  }, FrameLayout.LayoutParams(-1, -1))
+              }
+              cell.addView(iconFrame, LinearLayout.LayoutParams(dp(64), dp(59)))
+              cell.addView(text(entry.name, 14f, if (entry.name.startsWith(".")) muted else white).apply {
+                  gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                  maxLines = 2
+                  ellipsize = TextUtils.TruncateAt.END
+                  textAlignment = View.TEXT_ALIGNMENT_CENTER
+                  setPadding(0, dp(5), 0, 0)
+              }, LinearLayout.LayoutParams(-1, dp(39)))
+              return cell
+          }
+
+          '''
+          marker = '    private fun makeParentRow(): View {'
+          if marker not in s:
+              raise SystemExit("Cannot find browser insertion point")
+          s = s.replace(marker, new_toolbar_helpers + marker, 1)
+
+          # Replace the previous "objects count" line with the original-style path/breadcrumb bar.
+          browser_start = s.index('    private fun showBrowser(')
+          crumb_start = s.index('        if (searchMode) {', browser_start)
+          scroll_start = s.index('        val scroll = ScrollView(this)', crumb_start)
+          breadcrumb_block = '''        if (searchMode) {
+                  val note = text("Найдено: ${visibleEntries.size}${if (visibleEntries.size >= SEARCH_LIMIT) " · показаны первые $SEARCH_LIMIT" else ""}", 12f, muted)
+                  note.setPadding(dp(18), dp(7), dp(18), dp(7))
+                  page.addView(note)
+              } else {
+                  page.addView(buildBreadcrumbBar(), LinearLayout.LayoutParams(-1, dp(48)))
+              }
+
+          '''
+          s = s[:crumb_start] + breadcrumb_block + s[scroll_start:]
+
+          # Use a four-column icon grid like the original device view.
+          old_cell = '            visibleEntries.forEach { entry -> list.addView(makeEntryRow(entry)) }'
+          new_cell = '''            val grid = GridLayout(this).apply {
+                      columnCount = 4
+                      useDefaultMargins = false
+                      setPadding(dp(7), dp(2), dp(7), dp(10))
+                  }
+                  visibleEntries.forEach { entry ->
+                      grid.addView(makeGridEntryCell(entry), GridLayout.LayoutParams().apply {
+                          width = 0
+                          height = dp(108)
+                          columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                          rowSpec = GridLayout.spec(GridLayout.UNDEFINED)
+                          setMargins(dp(2), dp(5), dp(2), dp(5))
+                      })
+                  }
+                  list.addView(grid, LinearLayout.LayoutParams(-1, -2))'''
+          if old_cell not in s:
+              raise SystemExit("Cannot find file row insertion to replace with grid")
+          s = s.replace(old_cell, new_cell, 1)
+
+          p.write_text(s)
+          PY
+          grep -n "buildTabToolbar\\|buildBreadcrumbBar\\|makeGridEntryCell\\|FR Manager" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/AndroidManifest.xml
       - name: Verify source and resources
         working-directory: stage4/RS_Explorer_Rust
         run: python3 scripts/verify_stage3.py
