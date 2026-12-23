@@ -165,8 +165,9 @@ jobs:
           }
 
           '''
-          home_start = s.index('    private fun buildHomeToolbar(): View {')
-          home_body_start = home_start + len('    private fun buildHomeToolbar(): View {')
+          home_signature = s.index('private fun buildHomeToolbar(): View {')
+          home_start = s.rfind('\n', 0, home_signature) + 1
+          home_body_start = home_signature + len('private fun buildHomeToolbar(): View {')
           next_method = re.search(r'\n[ \t]*private fun ', s[home_body_start:])
           if next_method is None:
               raise SystemExit("Cannot find method after home toolbar")
@@ -190,15 +191,11 @@ jobs:
           }
 
           '''
-          s, n = re.subn(
-              r'    private fun buildBrowserToolbar\(titleOverride: String\?\): View \{.*?\n    \}\n\n    private fun makeParentRow\(\): View \{',
-              browser_toolbar + '    private fun makeParentRow(): View {',
-              s,
-              count=1,
-              flags=re.S
-          )
-          if n != 1:
-              raise SystemExit("Cannot replace browser toolbar")
+          browser_signature = s.index('private fun buildBrowserToolbar(titleOverride: String?): View {')
+          browser_start = s.rfind('\n', 0, browser_signature) + 1
+          parent_signature = s.index('private fun makeParentRow(): View {', browser_signature)
+          parent_start = s.rfind('\n', 0, parent_signature) + 1
+          s = s[:browser_start] + browser_toolbar + s[parent_start:]
 
           new_toolbar_helpers = r'''
           /**
@@ -391,10 +388,9 @@ jobs:
           }
 
           '''
-          marker = '    private fun makeParentRow(): View {'
-          if marker not in s:
-              raise SystemExit("Cannot find browser insertion point")
-          s = s.replace(marker, new_toolbar_helpers + marker, 1)
+          marker_position = s.index('private fun makeParentRow(): View {')
+          marker = s.rfind('\n', 0, marker_position) + 1
+          s = s[:marker] + new_toolbar_helpers + s[marker:]
 
           # Replace the previous "objects count" line with the original-style path/breadcrumb bar.
           browser_start = s.index('    private fun showBrowser(')
