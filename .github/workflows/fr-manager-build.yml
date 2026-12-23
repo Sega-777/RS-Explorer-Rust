@@ -166,7 +166,11 @@ jobs:
 
           '''
           home_start = s.index('    private fun buildHomeToolbar(): View {')
-          home_end = s.index('    private fun buildTopTabs(', home_start)
+          home_body_start = home_start + len('    private fun buildHomeToolbar(): View {')
+          next_method = re.search(r'\n[ \t]*private fun ', s[home_body_start:])
+          if next_method is None:
+              raise SystemExit("Cannot find method after home toolbar")
+          home_end = home_body_start + next_method.start()
           s = s[:home_start] + home_toolbar + s[home_end:]
 
           browser_toolbar = '''    private fun buildBrowserToolbar(titleOverride: String?): View {
