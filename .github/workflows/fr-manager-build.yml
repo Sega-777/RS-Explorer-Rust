@@ -398,6 +398,16 @@ jobs:
               }
           }
 
+          private fun gridFileIcon(entry: SafStorageRepository.Entry): Int = when {
+              entry.mimeType?.startsWith("video/") == true -> R.drawable.fr_file_video
+              entry.mimeType?.startsWith("audio/") == true -> R.drawable.fr_file_audio
+              entry.extension == "pdf" || entry.mimeType?.contains("pdf") == true -> R.drawable.fr_file_pdf
+              entry.extension in listOf("zip", "7z", "rar", "tar", "gz") -> R.drawable.fr_file_archive
+              entry.extension in listOf("apk", "apks", "xapk") -> R.drawable.fr_file_apk
+              entry.mimeType?.startsWith("image/") == true -> R.drawable.fr_file_image
+              else -> R.drawable.fr_file_generic
+          }
+
           private fun makeGridEntryCell(entry: SafStorageRepository.Entry): View {
               val selected = selectedEntries.containsKey(entry.uri.toString())
               val cell = LinearLayout(this).apply {
@@ -414,16 +424,24 @@ jobs:
               }
               val iconFrame = FrameLayout(this)
               if (entry.isDirectory) {
-                  iconFrame.addView(FolderTileIcon(entry.name, entry.name.startsWith(".")),
-                      FrameLayout.LayoutParams(-1, -1))
+                  iconFrame.addView(ImageView(this).apply {
+                      setImageResource(R.drawable.fr_folder)
+                      scaleType = ImageView.ScaleType.FIT_CENTER
+                      alpha = if (entry.name.startsWith(".")) 0.48f else 1f
+                  }, FrameLayout.LayoutParams(dp(72), dp(62), Gravity.CENTER))
+              } else if (entry.mimeType?.startsWith("image/") == true) {
+                  iconFrame.addView(ImageView(this).apply {
+                      setImageURI(entry.uri)
+                      if (drawable == null) setImageResource(R.drawable.fr_file_image)
+                      scaleType = ImageView.ScaleType.CENTER_CROP
+                      background = rounded(0xff30343c.toInt(), 5)
+                      clipToOutline = true
+                  }, FrameLayout.LayoutParams(dp(72), dp(62), Gravity.CENTER))
               } else {
-                  iconFrame.addView(TextView(this).apply {
-                      text = if (selected) "✓" else fileIcon(entry)
-                      textSize = 27f
-                      gravity = Gravity.CENTER
-                      setTextColor(if (selected) Color.WHITE else fileIconColor(entry))
-                      background = rounded(if (selected) blue else if (isLightTheme()) 0xffe4e4e4.toInt() else 0xff30343c.toInt(), 9)
-                  }, FrameLayout.LayoutParams(-1, -1))
+                  iconFrame.addView(ImageView(this).apply {
+                      setImageResource(gridFileIcon(entry))
+                      scaleType = ImageView.ScaleType.FIT_CENTER
+                  }, FrameLayout.LayoutParams(dp(54), dp(62), Gravity.CENTER))
               }
               cell.addView(iconFrame, LinearLayout.LayoutParams(dp(64), dp(59)))
               cell.addView(text(entry.name, 14f, if (entry.name.startsWith(".")) muted else white).apply {
@@ -498,6 +516,21 @@ jobs:
           s = s.replace('LinearLayout.LayoutParams(dp(64), dp(59))', 'LinearLayout.LayoutParams(dp(72), dp(62))', 1)
           s = s.replace('height = dp(108)', 'height = dp(118)', 1)
           p.write_text(s)
+          from pathlib import Path
+          draw = Path("app/src/main/res/drawable")
+          draw.mkdir(parents=True, exist_ok=True)
+          vectors = {
+            "fr_folder.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="72dp" android:height="62dp" android:viewportWidth="72" android:viewportHeight="62"><path android:fillColor="#405783" android:pathData="M3,12 Q3,7 8,7 L27,7 L34,13 L64,13 Q69,13 69,18 L69,53 Q69,58 64,58 L8,58 Q3,58 3,53 Z"/><path android:fillColor="#5874AD" android:pathData="M3,13 Q3,8 8,8 L27,8 L34,14 L64,14 Q69,14 69,19 L69,47 Q47,64 3,37 Z"/></vector>""",
+            "fr_file_generic.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#71809A" android:pathData="M15,29 L41,29 L41,32 L15,32 Z M15,37 L41,37 L41,40 L15,40 Z M15,45 L35,45 L35,48 L15,48 Z"/></vector>""",
+            "fr_file_image.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#2196F3" android:pathData="M14,27 L42,27 L42,47 L14,47 Z"/><path android:fillColor="#FFFFFF" android:pathData="M17,44 L25,34 L30,39 L34,35 L40,44 Z"/></vector>""",
+            "fr_file_video.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#2196F3" android:pathData="M14,27 L42,27 L42,47 L14,47 Z"/><path android:fillColor="#FFFFFF" android:pathData="M24,31 L24,43 L34,37 Z"/></vector>""",
+            "fr_file_audio.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#8067B2" android:pathData="M29,24 L36,22 L36,41 Q36,47 30,47 Q25,47 25,43 Q25,39 32,38 L32,28 L29,29 Z"/></vector>""",
+            "fr_file_pdf.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#D94B4B" android:pathData="M12,31 L44,31 L44,45 L12,45 Z"/><path android:fillColor="#FFFFFF" android:pathData="M17,34 L21,34 Q26,34 26,38 Q26,42 21,42 L20,42 L20,44 L17,44 Z M20,37 L20,39 L21,39 Q23,39 23,38 Q23,37 21,37 Z M28,34 L33,34 Q39,34 39,39 Q39,44 33,44 L28,44 Z M31,37 L31,41 L33,41 Q36,41 36,39 Q36,37 33,37 Z"/></vector>""",
+            "fr_file_archive.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#D69A35" android:pathData="M23,22 L31,22 L31,48 L23,48 Z"/><path android:fillColor="#FFFFFF" android:pathData="M23,26 L31,26 L31,29 L23,29 Z M23,34 L31,34 L31,37 L23,37 Z M23,42 L31,42 L31,45 L23,45 Z"/></vector>""",
+            "fr_file_apk.xml": """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="54dp" android:height="62dp" android:viewportWidth="54" android:viewportHeight="62"><path android:fillColor="#E7EAF0" android:pathData="M8,2 L34,2 L48,16 L48,58 L8,58 Z"/><path android:fillColor="#AAB4C4" android:pathData="M34,2 L34,16 L48,16 Z"/><path android:fillColor="#54A66A" android:pathData="M16,28 L38,28 L38,44 L16,44 Z"/><path android:fillColor="#FFFFFF" android:pathData="M20,32 L22,32 L22,34 L20,34 Z M32,32 L34,32 L34,34 L32,34 Z M22,38 L32,38 L32,40 L22,40 Z"/></vector>"""
+          }
+          for name, body in vectors.items():
+              (draw / name).write_text(body)
           PY
           nl -ba app/src/main/java/ru/rsexplorer/MainActivity.kt | sed -n "205,230p;345,375p"
           grep -n "buildTabToolbar\\|buildBreadcrumbBar\\|makeGridEntryCell\\|FR Manager" app/src/main/java/ru/rsexplorer/MainActivity.kt app/src/main/AndroidManifest.xml
